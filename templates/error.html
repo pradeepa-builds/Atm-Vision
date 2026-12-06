@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_title }} – ATM Vision{% endblock %}
+{% block page_title %}Application Notice ({{ status_code }}){% endblock %}
+{% block page_subtitle %}Something prevented this request from completing normally{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:660px; margin:24px auto; text-align:center; padding:36px 28px;">
+  <span class="badge badge-danger" style="margin-bottom:14px;">HTTP {{ status_code }}</span>
+  <h2 style="margin:0 0 10px; color:var(--navy-900);">{{ error_title }}</h2>
+  <p style="margin:0 0 24px; color:var(--text-secondary);">{{ error_message }}</p>
+
+  <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:12px;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Return to Dashboard</a>
+    <a href="{{ url_for('upload_page') }}" class="btn btn-secondary">Upload CCTV Video</a>
+    <a href="{{ url_for('history') }}" class="btn btn-secondary">View History</a>
+  </div>
+</div>
+{% endblock %}

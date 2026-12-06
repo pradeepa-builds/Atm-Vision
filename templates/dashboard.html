@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – ATM Vision{% endblock %}
+{% block page_title %}Investigation Dashboard{% endblock %}
+{% block page_subtitle %}Overview of CCTV video triage jobs, candidate frames, and recent activity{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <span class="stat-label">Total Analyses</span>
+    <span class="stat-value">{{ stats.total_analyses }}</span>
+    <span class="stat-sub">Jobs recorded in SQLite</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Videos Processed</span>
+    <span class="stat-value">{{ stats.total_videos_processed }}</span>
+    <span class="stat-sub">Completed CCTV recordings</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Candidate Frames</span>
+    <span class="stat-value">{{ stats.total_candidate_frames }}</span>
+    <span class="stat-sub">Ranked frames generated</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">People Detections</span>
+    <span class="stat-value">{{ stats.total_people_detections }}</span>
+    <span class="stat-sub">Across sampled frames</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header-row">
+    <div>
+      <h2 class="card-title">Recent Analysis History</h2>
+      <p style="margin:3px 0 0; font-size:0.85rem; color:var(--text-muted);">
+        Latest CCTV triage jobs sorted by creation time.
+      </p>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View All History</a>
+      <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-sm">Upload CCTV Video</a>
+    </div>
+  </div>
+
+  {% if recent_analyses %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Analysis ID</th>
+          <th>ATM ID</th>
+          <th>Upload Date</th>
+          <th>Duration</th>
+          <th>Candidates</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_analyses %}
+        <tr>
+          <td class="mono">{{ item.job_id }}</td>
+          <td><strong>{{ item.atm_id }}</strong></td>
+          <td>{{ item.created_at }}</td>
+          <td>{{ "%.1f"|format(item.video_duration or 0) }} s</td>
+          <td>{{ item.candidate_count }}</td>
+          <td>
+            {% if item.status == 'Completed' %}
+              <span class="badge badge-success">{{ item.status }}</span>
+            {% elif 'No Detections' in item.status %}
+              <span class="badge badge-warning">{{ item.status }}</span>
+            {% elif item.status == 'Failed' %}
+              <span class="badge badge-danger">{{ item.status }}</span>
+            {% else %}
+              <span class="badge badge-info">{{ item.status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('view_results', job_id=item.job_id) }}" class="btn btn-secondary btn-sm">
+              View Results
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:40px 16px;">
+    <h3 style="margin:0 0 8px; color:var(--navy-900);">No CCTV Analyses Yet</h3>
+    <p style="margin:0 0 18px; color:var(--text-secondary);">
+      Upload an authorised or synthetic ATM CCTV clip to run YOLOv8 person detection,
+      Haar face-region detection, and quality ranking.
+    </p>
+    <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Upload Your First Video</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

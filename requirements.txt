@@ -1,0 +1,11 @@
+# ATM Vision - Python Dependencies
+# Core Web Framework
+Flask>=3.0.0,<4.0.0
+Werkzeug>=3.0.0,<4.0.0
+
+# Computer Vision & Numerical Computing
+opencv-python>=4.9.0,<5.0.0
+numpy>=1.26.0,<3.0.0
+
+# AI Object Detection (YOLOv8 Nano)
+ultralytics>=8.2.0,<9.0.0

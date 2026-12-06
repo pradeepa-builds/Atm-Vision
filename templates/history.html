@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis History – ATM Vision{% endblock %}
+{% block page_title %}Analysis History{% endblock %}
+{% block page_subtitle %}All CCTV evidence analysis records stored in SQLite{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header-row">
+    <div>
+      <h2 class="card-title">Stored Analyses ({{ analyses | length }})</h2>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <input type="search"
+             id="historySearchInput"
+             class="form-input"
+             style="width:240px;"
+             placeholder="Filter by Job ID or ATM ID...">
+      <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-sm">New Analysis</a>
+    </div>
+  </div>
+
+  {% if analyses %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Analysis ID</th>
+          <th>ATM ID</th>
+          <th>Upload Date</th>
+          <th>Video Duration</th>
+          <th>Candidate Frames</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in analyses %}
+        <tr class="history-row">
+          <td class="mono">{{ item.job_id }}</td>
+          <td><strong>{{ item.atm_id }}</strong></td>
+          <td>{{ item.created_at }}</td>
+          <td>{{ "%.1f"|format(item.video_duration or 0) }} s</td>
+          <td>{{ item.candidate_count }}</td>
+          <td>
+            {% if item.status == 'Completed' %}
+              <span class="badge badge-success">{{ item.status }}</span>
+            {% elif 'No Detections' in item.status %}
+              <span class="badge badge-warning">{{ item.status }}</span>
+            {% elif item.status == 'Failed' %}
+              <span class="badge badge-danger">{{ item.status }}</span>
+            {% else %}
+              <span class="badge badge-info">{{ item.status }}</span>
+            {% endif %}
+          </td>
+          <td style="display:flex; gap:8px;">
+            <a href="{{ url_for('view_results', job_id=item.job_id) }}" class="btn btn-primary btn-sm">View Results</a>
+            <a href="{{ url_for('download_csv', job_id=item.job_id) }}" class="btn btn-secondary btn-sm">CSV</a>
+            <a href="{{ url_for('download_json', job_id=item.job_id) }}" class="btn btn-secondary btn-sm">JSON</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:40px 16px;">
+    <h3 style="margin:0 0 8px; color:var(--navy-900);">No Historical Records Found</h3>
+    <p style="margin:0 0 18px; color:var(--text-secondary);">
+      Once you upload and analyse a CCTV video, its summary and reports will appear here.
+    </p>
+    <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Upload CCTV Video</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

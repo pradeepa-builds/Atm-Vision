@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Results {{ analysis.job_id }} – ATM Vision{% endblock %}
+{% block page_title %}Analysis Results: {{ analysis.job_id }}{% endblock %}
+{% block page_subtitle %}ATM {{ analysis.atm_id }} &bull; Processed on {{ analysis.created_at }}{% endblock %}
+
+{% block topbar_actions %}
+<div style="display:flex; flex-wrap:wrap; gap:10px;">
+  <a href="{{ url_for('download_csv', job_id=analysis.job_id) }}" class="btn btn-secondary btn-sm">Download CSV Report</a>
+  <a href="{{ url_for('download_json', job_id=analysis.job_id) }}" class="btn btn-secondary btn-sm">Download JSON Report</a>
+  <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View Analysis History</a>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-sm">Return to Dashboard</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <span class="stat-label">Video Duration</span>
+    <span class="stat-value">{{ "%.1f"|format(analysis.video_duration or 0) }} s</span>
+    <span class="stat-sub">{{ analysis.video_resolution or 'N/A' }} @ {{ "%.1f"|format(analysis.video_fps or 0) }} FPS</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Frames Processed</span>
+    <span class="stat-value">{{ analysis.frames_processed }}</span>
+    <span class="stat-sub">Interval: every {{ analysis.sampling_interval }}s</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">People Detected</span>
+    <span class="stat-value">{{ analysis.people_detected }}</span>
+    <span class="stat-sub">Face-like regions: {{ analysis.face_regions_detected }}</span>
+  </div>
+
+  <div class="stat-card">
+    <span class="stat-label">Candidate Frames</span>
+    <span class="stat-value">{{ analysis.candidate_count }}</span>
+    <span class="stat-sub">
+      Status:
+      {% if analysis.status == 'Completed' %}
+        <strong style="color:var(--success-text);">{{ analysis.status }}</strong>
+      {% elif 'No Detections' in analysis.status %}
+        <strong style="color:var(--warning-text);">{{ analysis.status }}</strong>
+      {% else %}
+        <strong>{{ analysis.status }}</strong>
+      {% endif %}
+    </span>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+  <div class="card-header-row" style="margin-bottom:10px;">
+    <h2 class="card-title">Case &amp; Video Metadata</h2>
+    {% if analysis.status == 'Completed' %}
+      <span class="badge badge-success">{{ analysis.status }}</span>
+    {% elif 'No Detections' in analysis.status %}
+      <span class="badge badge-warning">{{ analysis.status }}</span>
+    {% elif analysis.status == 'Failed' %}
+      <span class="badge badge-danger">{{ analysis.status }}</span>
+    {% else %}
+      <span class="badge badge-info">{{ analysis.status }}</span>
+    {% endif %}
+  </div>
+
+  <div class="four-col-grid" style="font-size:0.88rem;">
+    <div>
+      <span style="color:var(--text-muted); display:block;">Analysis ID</span>
+      <strong class="mono">{{ analysis.job_id }}</strong>
+    </div>
+    <div>
+      <span style="color:var(--text-muted); display:block;">ATM ID / Location</span>
+      <strong>{{ analysis.atm_id }}</strong>
+    </div>
+    <div>
+      <span style="color:var(--text-muted); display:block;">Transaction Reference</span>
+      <strong>{{ analysis.transaction_reference or 'Not provided' }}</strong>
+    </div>
+    <div>
+      <span style="color:var(--text-muted); display:block;">Transaction Date / Time</span>
+      <strong>{{ analysis.transaction_datetime or 'Not provided' }}</strong>
+    </div>
+  </div>
+
+  {% if analysis.status_message %}
+  <div class="alert {% if analysis.candidate_count == 0 %}alert-warning{% else %}alert-info{% endif %}" style="margin-top:14px; margin-bottom:0;">
+    {{ analysis.status_message }}
+  </div>
+  {% endif %}
+</div>
+
+<div class="gallery-controls">
+  <div>
+    <h2 class="card-title" style="font-size:1.18rem;">Ranked Candidate Frames ({{ candidates | length }})</h2>
+    <p style="margin:2px 0 0; font-size:0.85rem; color:var(--text-muted);">
+      Scores reflect frame relevance and image quality (0–100), not proof of identity or guilt. Click any image to enlarge.
+    </p>
+  </div>
+
+  {% if candidates %}
+  <div style="display:flex; gap:8px;">
+    <button type="button" class="btn btn-primary btn-sm" data-frame-mode="annotated">Annotated Preview</button>
+    <button type="button" class="btn btn-secondary btn-sm" data-frame-mode="original">Original Frame</button>
+  </div>
+  {% endif %}
+</div>
+
+{% if candidates %}
+<div class="candidate-grid">
+  {% for frame in candidates %}
+  <article class="candidate-card">
+    <div class="candidate-media" data-caption="Rank #{{ frame.rank_order }} &bull; Timestamp {{ frame.timestamp_formatted }} ({{ frame.timestamp }}s)">
+      <img class="candidate-frame-img"
+           src="{{ url_for('serve_evidence_image', job_id=analysis.job_id, frame_kind='annotated', filename=frame.annotated_image_path.split('/')[-1]) }}"
+           data-annotated-src="{{ url_for('serve_evidence_image', job_id=analysis.job_id, frame_kind='annotated', filename=frame.annotated_image_path.split('/')[-1]) }}"
+           data-original-src="{{ url_for('serve_evidence_image', job_id=analysis.job_id, frame_kind='original', filename=frame.image_path.split('/')[-1]) }}"
+           alt="Candidate frame rank {{ frame.rank_order }} at {{ frame.timestamp }}s">
+      <span class="rank-chip">Rank #{{ frame.rank_order }}</span>
+      <span class="score-chip">Score {{ "%.1f"|format(frame.ranking_score) }}</span>
+    </div>
+
+    <div class="candidate-body">
+      <div class="candidate-top-row">
+        <strong>Timestamp: {{ frame.timestamp_formatted }} ({{ frame.timestamp }}s)</strong>
+        <span class="mono" style="color:var(--text-muted);">Frame {{ frame.frame_index }}</span>
+      </div>
+
+      <div class="score-bar-track" aria-label="Candidate quality score">
+        <div class="score-bar-fill" style="width: {{ frame.ranking_score }}%;"></div>
+      </div>
+
+      <div class="metric-mini-grid">
+        <div class="metric-mini">
+          <span>People Detected</span>
+          <strong>{{ frame.person_count }}</strong>
+        </div>
+        <div class="metric-mini">
+          <span>Face-Like Regions</span>
+          <strong>{{ frame.face_region_count }}</strong>
+        </div>
+        <div class="metric-mini">
+          <span>Sharpness (Laplacian)</span>
+          <strong>{{ "%.1f"|format(frame.sharpness) }}</strong>
+        </div>
+        <div class="metric-mini">
+          <span>Brightness (0–255)</span>
+          <strong>{{ "%.1f"|format(frame.brightness) }}</strong>
+        </div>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center; padding:40px 20px;">
+  <h3 style="margin:0 0 8px; color:var(--navy-900);">No Candidate Frames Generated</h3>
+  <p style="margin:0 0 18px; color:var(--text-secondary); max-width:560px; margin-inline:auto;">
+    {{ analysis.status_message or "No people or face-like regions were detected in the sampled frames of this recording." }}
+  </p>
+  <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Try Another Video or Interval</a>
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:24px;">
+  <h3 class="card-title" style="margin-bottom:8px;">Transparent Scoring Formula</h3>
+  <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+    Each frame is normalised into [0, 1] and weighted:
+    Person Presence ({{ (scoring_weights.person_presence * 100)|int }}%),
+    Face-Like Region Visibility ({{ (scoring_weights.face_region_visibility * 100)|int }}%),
+    Laplacian Sharpness ({{ (scoring_weights.sharpness * 100)|int }}%),
+    Brightness Exposure ({{ (scoring_weights.brightness_exposure * 100)|int }}%),
+    and Face-Region Relative Size ({{ (scoring_weights.face_region_size * 100)|int }}%).
+  </p>
+</div>
+
+<div id="frameLightbox" class="lightbox-modal hidden" role="dialog" aria-modal="true">
+  <div class="lightbox-content">
+    <div class="lightbox-header">
+      <strong id="lightboxTitle">Candidate Frame</strong>
+      <button type="button" id="lightboxClose" class="btn btn-outline-light btn-sm">Close</button>
+    </div>
+    <div class="lightbox-img-wrap">
+      <img id="lightboxImage" src="" alt="Enlarged candidate frame">
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}ATM Vision – AI-Assisted ATM CCTV Evidence Analysis System{% endblock %}
+
+{% block layout %}
+<nav class="landing-nav">
+  <a href="{{ url_for('index') }}" class="brand-lockup">
+    <span class="brand-badge" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </span>
+    <span>ATM VISION</span>
+  </a>
+
+  <div class="landing-nav-links">
+    <a href="{{ url_for('dashboard') }}" class="landing-nav-link">Dashboard</a>
+    <a href="{{ url_for('history') }}" class="landing-nav-link">History</a>
+    <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-sm">Upload Video</a>
+  </div>
+</nav>
+
+<section class="hero-section">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Fintech &amp; Law Enforcement Support Prototype</div>
+      <h1 class="hero-title">ATM VISION – AI-Assisted ATM CCTV Evidence Analysis System</h1>
+      <p class="hero-subtitle">
+        Help fraud investigators triage long ATM surveillance recordings in seconds.
+        Automatically sample frames, detect human presence and face-like regions, evaluate
+        sharpness and exposure, and rank the clearest candidate frames with exportable audit reports.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Get Started</a>
+        <a href="{{ url_for('upload_page') }}" class="btn btn-outline-light btn-lg">Analyse CCTV Footage</a>
+      </div>
+    </div>
+
+    <div class="hero-preview-card">
+      <div style="font-weight:700; font-size:1rem; color:#ffffff;">Automated Triage Pipeline</div>
+      <p style="font-size:0.86rem; color:#94a3b8; margin:6px 0 0;">
+        Built for CPU-compatible local execution with transparent metrics.
+      </p>
+      <ul class="hero-preview-list">
+        <li class="hero-preview-item">
+          <span>1. Interval Frame Sampling</span>
+          <span class="hero-preview-tag">1s / 2s / 5s / 10s</span>
+        </li>
+        <li class="hero-preview-item">
+          <span>2. AI Person Detection</span>
+          <span class="hero-preview-tag">YOLOv8 Nano</span>
+        </li>
+        <li class="hero-preview-item">
+          <span>3. Face-Like Region Detection</span>
+          <span class="hero-preview-tag">Haar Cascade (Non-ID)</span>
+        </li>
+        <li class="hero-preview-item">
+          <span>4. Quality &amp; Candidate Score</span>
+          <span class="hero-preview-tag">0–100 Transparent Rank</span>
+        </li>
+        <li class="hero-preview-item">
+          <span>5. Evidence Reports</span>
+          <span class="hero-preview-tag">CSV &amp; JSON Export</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section">
+  <div class="two-col-grid">
+    <div class="card">
+      <div class="section-kicker">The Challenge</div>
+      <h2 class="card-title" style="font-size:1.25rem; margin-bottom:10px;">Problem Statement</h2>
+      <p style="color:var(--text-secondary); margin:0;">
+        Investigating ATM fraud using CCTV footage is slow and repetitive because investigators
+        must manually scrub through long recordings to locate usable frames. Dim ATM lighting,
+        motion blur, awkward camera angles, and partial occlusions make manual review difficult
+        and error-prone.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="section-kicker">Our Approach</div>
+      <h2 class="card-title" style="font-size:1.25rem; margin-bottom:10px;">Proposed Solution</h2>
+      <p style="color:var(--text-secondary); margin:0;">
+        ATM Vision automates initial video screening: it extracts frames at configurable intervals,
+        detects people and non-identifying face-like regions, measures Laplacian sharpness and
+        brightness, ranks up to 30 candidate frames, and preserves original untouched frames
+        alongside annotated previews.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section" style="padding-top:0;">
+  <div class="section-header">
+    <div class="section-kicker">Capabilities</div>
+    <h2 class="section-title">Main Features</h2>
+    <p class="section-desc">Designed for transparency, investigator productivity, and strict privacy boundaries.</p>
+  </div>
+
+  <div class="three-col-grid">
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">Streaming Frame Extraction</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Processes MP4, AVI, MOV, MKV, and M4V recordings frame-by-frame without loading the entire video into memory.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">YOLOv8 Nano Person Detection</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Detects COCO class 0 (person) bounding boxes and confidence scores on CPU by default.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">Non-Identifying Face Regions</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Uses OpenCV Haar Cascades purely to flag whether a frontal face-like region is visible—never biometric recognition.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">Image Quality Analysis</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Calculates Variance of Laplacian sharpness and grayscale brightness exposure to filter blurry or dark frames.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">Transparent 0–100 Ranking</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Combines normalised detection and image-quality metrics with configurable weights to rank up to 30 candidate frames.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:8px;">SQLite &amp; Report Exports</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">
+        Stores every job in SQLite and generates downloadable CSV and JSON investigation reports with timestamps.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section" style="padding-top:0;">
+  <div class="section-header">
+    <div class="section-kicker">Workflow</div>
+    <h2 class="section-title">How It Works</h2>
+  </div>
+
+  <div class="four-col-grid">
+    <div class="card">
+      <div class="badge badge-info" style="margin-bottom:10px;">Step 1</div>
+      <h3 class="card-title" style="margin-bottom:6px;">Upload &amp; Metadata</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">
+        Upload CCTV footage along with ATM ID, transaction timestamp, and sampling interval.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge badge-info" style="margin-bottom:10px;">Step 2</div>
+      <h3 class="card-title" style="margin-bottom:6px;">AI &amp; CV Inspection</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">
+        Sampled frames are analysed by YOLOv8 Nano, Haar Cascade, and the quality analyser.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge badge-info" style="margin-bottom:10px;">Step 3</div>
+      <h3 class="card-title" style="margin-bottom:6px;">Candidate Ranking</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">
+        Top frames are ranked 0–100 and saved as both untouched originals and annotated previews.
+      </p>
+    </div>
+    <div class="card">
+      <div class="badge badge-info" style="margin-bottom:10px;">Step 4</div>
+      <h3 class="card-title" style="margin-bottom:6px;">Review &amp; Export</h3>
+      <p style="margin:0; color:var(--text-secondary); font-size:0.88rem;">
+        Investigators review timestamps in the gallery and export CSV or JSON reports.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section" style="padding-top:0;">
+  <div class="disclaimer-box">
+    <strong style="display:block; margin-bottom:6px; color:#93c5fd;">Privacy &amp; Ethical Disclaimer</strong>
+    {{ ethical_disclaimer }}
+  </div>
+</section>
+{% endblock %}

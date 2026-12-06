@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Upload & Analyse CCTV – ATM Vision{% endblock %}
+{% block page_title %}Upload &amp; Analyse CCTV Footage{% endblock %}
+{% block page_subtitle %}Submit ATM surveillance footage with transaction metadata for automated frame ranking{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Return to Dashboard</a>
+{% endblock %}
+
+{% block content %}
+{% if error_message %}
+<div class="alert alert-danger" role="alert">
+  <strong>Analysis Error:</strong> {{ error_message }}
+</div>
+{% endif %}
+
+<div id="clientErrorBox" class="alert alert-danger hidden" role="alert"></div>
+
+<div class="upload-layout">
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:14px;">CCTV Video &amp; Transaction Details</h2>
+
+    <form id="analyseForm"
+          action="{{ url_for('analyse_video') }}"
+          method="post"
+          enctype="multipart/form-data"
+          data-max-upload-mb="{{ max_upload_mb }}">
+
+      <div id="videoDropzone" class="dropzone">
+        <div class="dropzone-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div style="font-weight:700; color:var(--navy-900); margin-bottom:4px;">
+          Drag &amp; drop ATM CCTV video here
+        </div>
+        <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+          Supported formats: {{ allowed_extensions | map('upper') | join(', ') }} &bull; Max {{ max_upload_mb }} MB
+        </div>
+        <button type="button" id="browseFileBtn" class="btn btn-secondary btn-sm">Browse Files</button>
+        <input type="file"
+               id="video_file"
+               name="video_file"
+               accept=".mp4,.avi,.mov,.mkv,.m4v"
+               class="hidden">
+
+        <div id="selectedFilePreview" class="file-preview-pill hidden">
+          <span id="selectedFileName" style="font-weight:600;"></span>
+          <span id="selectedFileSize" class="mono"></span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="atm_id">ATM ID or Location Identifier *</label>
+          <input type="text"
+                 id="atm_id"
+                 name="atm_id"
+                 class="form-input"
+                 required
+                 placeholder="e.g., ATM-BLR-042 or MG Road Branch"
+                 value="{{ form_data.get('atm_id', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="transaction_reference">Transaction Reference Number (Optional)</label>
+          <input type="text"
+                 id="transaction_reference"
+                 name="transaction_reference"
+                 class="form-input"
+                 placeholder="e.g., TXN-2026-88412"
+                 value="{{ form_data.get('transaction_reference', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="transaction_date">Transaction Date</label>
+          <input type="date"
+                 id="transaction_date"
+                 name="transaction_date"
+                 class="form-input"
+                 value="{{ form_data.get('transaction_date', '') }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="transaction_time">Transaction Time</label>
+          <input type="time"
+                 id="transaction_time"
+                 name="transaction_time"
+                 class="form-input"
+                 value="{{ form_data.get('transaction_time', '') }}">
+        </div>
+
+        <div class="form-group full-width">
+          <label class="form-label" for="video_start_datetime">Video Start Date &amp; Time (Optional)</label>
+          <input type="datetime-local"
+                 id="video_start_datetime"
+                 name="video_start_datetime"
+                 class="form-input"
+                 value="{{ form_data.get('video_start_datetime', '') }}">
+        </div>
+
+        <div class="form-group full-width">
+          <label class="form-label">Frame Sampling Interval</label>
+          <div class="interval-pills">
+            {% set selected_interval = form_data.get('sampling_interval', default_interval | string) | int %}
+            {% for sec in sampling_intervals %}
+            <div class="interval-pill">
+              <input type="radio"
+                     id="interval_{{ sec }}"
+                     name="sampling_interval"
+                     value="{{ sec }}"
+                     {% if selected_interval == sec %}checked{% endif %}>
+              <label for="interval_{{ sec }}">Every {{ sec }}s</label>
+            </div>
+            {% endfor %}
+          </div>
+          <span class="form-hint">
+            Default: {{ default_interval }} seconds. Maximum candidate frames retained: {{ max_candidates }}.
+          </span>
+        </div>
+      </div>
+
+      <div style="margin-top:24px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <span style="font-size:0.82rem; color:var(--text-muted);">
+          Original videos remain private in server storage and are not publicly served.
+        </span>
+        <button type="submit" class="btn btn-primary btn-lg">Analyse Video</button>
+      </div>
+    </form>
+  </div>
+
+  <div style="display:grid; gap:18px;">
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:10px;">Processing Settings</h2>
+      <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:0.9rem; display:grid; gap:8px;">
+        <li><strong>Person Detection:</strong> YOLOv8 Nano (COCO class 0, CPU-compatible)</li>
+        <li><strong>Face-Like Regions:</strong> OpenCV Haar Cascade (non-identifying)</li>
+        <li><strong>Quality Metrics:</strong> Laplacian sharpness &amp; grayscale brightness</li>
+        <li><strong>Candidate Limit:</strong> Top {{ max_candidates }} highest-ranked frames</li>
+      </ul>
+    </div>
+
+    <div class="disclaimer-box">
+      <strong style="display:block; margin-bottom:6px; color:#93c5fd;">Evidence Boundary</strong>
+      {{ ethical_disclaimer }}
+    </div>
+  </div>
+</div>
+
+<!-- Processing Indicator Overlay (Indeterminate, no fabricated progress %) -->
+<div id="processingOverlay" class="processing-overlay hidden" role="status" aria-live="polite">
+  <div class="processing-modal">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 style="margin:0 0 8px; color:var(--navy-900);">Analysing CCTV Footage...</h2>
+    <p style="margin:0 0 12px; color:var(--text-secondary); font-size:0.93rem;">
+      Extracting frames at your selected interval, running YOLOv8 Nano person detection,
+      scanning for face-like regions, and computing quality scores.
+    </p>
+    <p style="margin:0; font-size:0.82rem; color:var(--text-muted);">
+      Please wait. Processing time depends on video duration and CPU speed.
+      On first run, YOLOv8 weights may take a moment to download.
+    </p>
+  </div>
+</div>
+{% endblock %}
